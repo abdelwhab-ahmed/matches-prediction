@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MatchIQ — Football Win Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green: #00e676;
+    --green-dark: #00c853;
+    --red: #ff1744;
+    --accent: #00e676;
+    --bg: #0a0e0f;
+    --bg2: #111618;
+    --bg3: #181e21;
+    --border: rgba(255,255,255,0.07);
+    --border-bright: rgba(0,230,118,0.3);
+    --text: #f0f4f0;
+    --muted: #7a9080;
+    --card-radius: 16px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── PITCH GRID BACKGROUND ─── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,230,118,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,230,118,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── HERO ─── */
+  .hero {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 80px 24px 60px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,230,118,0.1);
+    border: 1px solid rgba(0,230,118,0.25);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-size: 13px;
+    color: var(--green);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 28px;
+  }
+
+  .hero-badge::before {
+    content: '';
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.4); }
+  }
+
+  .hero h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(56px, 10vw, 110px);
+    line-height: 0.92;
+    letter-spacing: 0.02em;
+    color: #fff;
+    margin-bottom: 10px;
+  }
+
+  .hero h1 span {
+    -webkit-text-stroke: 1px var(--green);
+    color: transparent;
+  }
+
+  .hero-sub {
+    font-size: 18px;
+    color: var(--muted);
+    font-weight: 300;
+    max-width: 480px;
+    margin: 20px auto 0;
+    line-height: 1.6;
+  }
+
+  /* ─── MAIN LAYOUT ─── */
+  .app-wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 20px 80px;
+  }
+
+  /* ─── MATCHUP CARD ─── */
+  .matchup-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--card-radius);
+    padding: 32px;
+    margin-bottom: 20px;
+  }
+
+  .section-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .teams-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 20px;
+    align-items: center;
+  }
+
+  .team-input-group { display: flex; flex-direction: column; gap: 8px; }
+
+  .team-input-group label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+  }
+
+  .team-input-group input {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 18px;
+    font-weight: 500;
+    padding: 14px 18px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .team-input-group input:focus { border-color: var(--green); }
+  .team-input-group input::placeholder { color: var(--muted); font-weight: 300; }
+
+  .vs-badge {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-align: center;
+  }
+
+  /* ─── STATS GRID ─── */
+  .stats-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--card-radius);
+    padding: 32px;
+    margin-bottom: 20px;
+  }
+
+  .sliders-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px 40px;
+  }
+
+  .slider-item {}
+
+  .slider-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+
+  .slider-name {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  .slider-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px;
+    color: var(--green);
+    letter-spacing: 0.05em;
+    min-width: 50px;
+    text-align: right;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--bg3);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--green);
+    border: 3px solid var(--bg2);
+    box-shadow: 0 0 8px rgba(0,230,118,0.5);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+  input[type=range]::-moz-range-thumb {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--green);
+    border: 3px solid var(--bg2);
+    cursor: pointer;
+  }
+
+  /* ─── PREDICT BUTTON ─── */
+  .predict-btn {
+    width: 100%;
+    background: var(--green);
+    color: #0a0e0f;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 0.1em;
+    padding: 22px;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .predict-btn:hover {
+    background: var(--green-dark);
+    box-shadow: 0 0 32px rgba(0,230,118,0.25);
+  }
+
+  .predict-btn:active { transform: scale(0.99); }
+
+  .predict-btn .btn-icon {
+    width: 28px; height: 28px;
+    background: rgba(0,0,0,0.2);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+
+  /* ─── RESULT CARD ─── */
+  .result-card {
+    border-radius: var(--card-radius);
+    padding: 36px 32px;
+    display: none;
+    border: 1px solid;
+    animation: fadeSlideUp 0.4s ease;
+    margin-bottom: 20px;
+  }
+
+  @keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-card.win {
+    background: rgba(0,230,118,0.06);
+    border-color: rgba(0,230,118,0.3);
+  }
+
+  .result-card.loss {
+    background: rgba(255,23,68,0.06);
+    border-color: rgba(255,23,68,0.3);
+  }
+
+  .result-top {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .result-icon {
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    flex-shrink: 0;
+  }
+
+  .win .result-icon { background: rgba(0,230,118,0.15); }
+  .loss .result-icon { background: rgba(255,23,68,0.15); }
+
+  .result-headline {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 0.05em;
+    line-height: 1;
+  }
+
+  .win .result-headline { color: var(--green); }
+  .loss .result-headline { color: var(--red); }
+
+  .result-sub { font-size: 14px; color: var(--muted); margin-top: 4px; }
+
+  /* ─── CONFIDENCE BAR ─── */
+  .confidence-section { }
+
+  .confidence-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 10px;
+  }
+
+  .confidence-pct {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 0.05em;
+  }
+
+  .win .confidence-pct { color: var(--green); }
+  .loss .confidence-pct { color: var(--red); }
+
+  .bar-track {
+    height: 8px;
+    background: var(--bg3);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+    width: 0%;
+  }
+
+  .win .bar-fill { background: var(--green); }
+  .loss .bar-fill { background: var(--red); }
+
+  /* ─── METRICS ROW ─── */
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 24px;
+  }
+
+  .metric-box {
+    background: var(--bg3);
+    border-radius: 10px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+
+  .metric-box .m-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .metric-box .m-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+  }
+
+  /* ─── HOW IT WORKS ─── */
+  .how-section {
+    margin-top: 60px;
+    padding-top: 60px;
+    border-top: 1px solid var(--border);
+  }
+
+  .how-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 42px;
+    letter-spacing: 0.05em;
+    margin-bottom: 32px;
+    text-align: center;
+  }
+
+  .how-title span { color: var(--green); }
+
+  .how-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .how-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--card-radius);
+    padding: 28px 24px;
+  }
+
+  .how-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    color: rgba(0,230,118,0.15);
+    line-height: 1;
+    margin-bottom: 12px;
+  }
+
+  .how-card h3 { font-size: 15px; font-weight: 500; margin-bottom: 8px; }
+  .how-card p { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+  /* ─── FOOTER ─── */
+  footer {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 40px 24px;
+    font-size: 13px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+  }
+
+  footer strong { color: var(--green); }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 640px) {
+    .teams-row { grid-template-columns: 1fr; }
+    .vs-badge { display: none; }
+    .sliders-grid { grid-template-columns: 1fr; }
+    .how-grid { grid-template-columns: 1fr; }
+    .metrics-row { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="hero-badge">AI-Powered · Random Forest Model</div>
+  <h1>MATCH<span>IQ</span></h1>
+  <p class="hero-sub">Enter match statistics and let the model predict which team comes out on top.</p>
+</header>
+
+<!-- APP -->
+<main class="app-wrapper">
+
+  <!-- TEAMS -->
+  <div class="matchup-card">
+    <div class="section-label">Match Setup</div>
+    <div class="teams-row">
+      <div class="team-input-group">
+        <label>Home Team</label>
+        <input type="text" id="home_team" placeholder="e.g. Liverpool" />
+      </div>
+      <div class="vs-badge">VS</div>
+      <div class="team-input-group" style="text-align:right">
+        <label style="text-align:right">Away Team</label>
+        <input type="text" id="away_team" placeholder="e.g. Arsenal" style="text-align:right" />
+      </div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-card">
+    <div class="section-label">Performance Statistics</div>
+    <div class="sliders-grid">
+
+      <div class="slider-item">
+        <div class="slider-header">
+          <span class="slider-name">Expected Goals (xG)</span>
+          <span class="slider-value" id="v_xg">1.5</span>
+        </div>
+        <input type="range" id="xg" min="0" max="5" step="0.1" value="1.5"
+               oninput="document.getElementById('v_xg').textContent=parseFloat(this.value).toFixed(1); updateBar(this)"/>
+      </div>
+
+      <div class="slider-item">
+        <div class="slider-header">
+          <span class="slider-name">Expected Goals Against (xGA)</span>
+          <span class="slider-value" id="v_xga">1.2</span>
+        </div>
+        <input type="range" id="xga" min="0" max="5" step="0.1" value="1.2"
+               oninput="document.getElementById('v_xga').textContent=parseFloat(this.value).toFixed(1); updateBar(this)"/>
+      </div>
+
+      <div class="slider-item">
+        <div class="slider-header">
+          <span class="slider-name">xG — 5-match rolling avg</span>
+          <span class="slider-value" id="v_xgr">1.4</span>
+        </div>
+        <input type="range" id="xg_rolling" min="0" max="5" step="0.1" value="1.4"
+               oninput="document.getElementById('v_xgr').textContent=parseFloat(this.value).toFixed(1); updateBar(this)"/>
+      </div>
+
+      <div class="slider-item">
+        <div class="slider-header">
+          <span class="slider-name">xGA — 5-match rolling avg</span>
+          <span class="slider-value" id="v_xgar">1.1</span>
+        </div>
+        <input type="range" id="xga_rolling" min="0" max="5" step="0.1" value="1.1"
+               oninput="document.getElementById('v_xgar').textContent=parseFloat(this.value).toFixed(1); updateBar(this)"/>
+      </div>
+
+      <div class="slider-item">
+        <div class="slider-header">
+          <span class="slider-name">Goals scored — 5-match avg</span>
+          <span class="slider-value" id="v_gf">1.5</span>
+        </div>
+        <input type="range" id="gf_rolling" min="0" max="6" step="0.1" value="1.5"
+               oninput="document.getElementById('v_gf').textContent=parseFloat(this.value).toFixed(1); updateBar(this)"/>
+      </div>
+
+      <div class="slider-item">
+        <div class="slider-header">
+          <span class="slider-name">Goals conceded — 5-match avg</span>
+          <span class="slider-value" id="v_ga">1.0</span>
+        </div>
+        <input type="range" id="ga_rolling" min="0" max="6" step="0.1" value="1.0"
+               oninput="document.getElementById('v_ga').textContent=parseFloat(this.value).toFixed(1); updateBar(this)"/>
+      </div>
+
+      <div class="slider-item">
+        <div class="slider-header">
+          <span class="slider-name">Possession %</span>
+          <span class="slider-value" id="v_poss">52.0</span>
+        </div>
+        <input type="range" id="poss_rolling" min="20" max="80" step="0.5" value="52"
+               oninput="document.getElementById('v_poss').textContent=parseFloat(this.value).toFixed(1); updateBar(this)"/>
+      </div>
+
+      <div class="slider-item">
+        <div class="slider-header">
+          <span class="slider-name">Win rate — 5-match avg</span>
+          <span class="slider-value" id="v_wr">0.50</span>
+        </div>
+        <input type="range" id="target_rolling" min="0" max="1" step="0.05" value="0.5"
+               oninput="document.getElementById('v_wr').textContent=parseFloat(this.value).toFixed(2); updateBar(this)"/>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- BUTTON -->
+  <button class="predict-btn" onclick="predict()">
+    <span class="btn-icon">⚡</span>
+    PREDICT MATCH RESULT
+  </button>
+
+  <!-- RESULT -->
+  <div class="result-card" id="result_card">
+    <div class="result-top">
+      <div class="result-icon" id="result_icon"></div>
+      <div>
+        <div class="result-headline" id="result_headline"></div>
+        <div class="result-sub" id="result_sub"></div>
+      </div>
+    </div>
+    <div class="confidence-section">
+      <div class="confidence-label">
+        <span>Model confidence</span>
+        <span class="confidence-pct" id="conf_pct"></span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" id="bar_fill"></div></div>
+    </div>
+    <div class="metrics-row">
+      <div class="metric-box">
+        <div class="m-label">xG</div>
+        <div class="m-val" id="m_xg">—</div>
+      </div>
+      <div class="metric-box">
+        <div class="m-label">Possession</div>
+        <div class="m-val" id="m_poss">—</div>
+      </div>
+      <div class="metric-box">
+        <div class="m-label">Win Rate</div>
+        <div class="m-val" id="m_wr">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <div class="how-section">
+    <div class="how-title">HOW IT <span>WORKS</span></div>
+    <div class="how-grid">
+      <div class="how-card">
+        <div class="how-num">01</div>
+        <h3>Input Match Data</h3>
+        <p>Enter both team names and adjust the 8 performance sliders to reflect current form and statistics.</p>
+      </div>
+      <div class="how-card">
+        <div class="how-num">02</div>
+        <h3>Random Forest Model</h3>
+        <p>A trained ensemble model analyses xG, rolling averages, possession, and historical win rates.</p>
+      </div>
+      <div class="how-card">
+        <div class="how-num">03</div>
+        <h3>Get the Prediction</h3>
+        <p>Receive a win/loss verdict with a confidence percentage based on the model's output probability.</p>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  Built with <strong>Random Forest · scikit-learn</strong> &nbsp;·&nbsp; MatchIQ Football Predictor
+</footer>
+
+<script>
+  function updateBar(input) {
+    const min = parseFloat(input.min);
+    const max = parseFloat(input.max);
+    const val = parseFloat(input.value);
+    const pct = ((val - min) / (max - min)) * 100;
+    input.style.background = `linear-gradient(to right, #00e676 ${pct}%, #181e21 ${pct}%)`;
+  }
+
+  // init bars
+  document.querySelectorAll('input[type=range]').forEach(updateBar);
+
+  function predict() {
+    const home = document.getElementById('home_team').value.trim() || 'Home Team';
+    const away = document.getElementById('away_team').value.trim() || 'Away Team';
+
+    const xg   = parseFloat(document.getElementById('xg').value);
+    const xga  = parseFloat(document.getElementById('xga').value);
+    const xgr  = parseFloat(document.getElementById('xg_rolling').value);
+    const xgar = parseFloat(document.getElementById('xga_rolling').value);
+    const gf   = parseFloat(document.getElementById('gf_rolling').value);
+    const ga   = parseFloat(document.getElementById('ga_rolling').value);
+    const poss = parseFloat(document.getElementById('poss_rolling').value);
+    const wr   = parseFloat(document.getElementById('target_rolling').value);
+
+    // Heuristic scoring (frontend demo – replace with real model API call)
+    let score = 0;
+    score += (xg - xga) * 0.25;
+    score += (xgr - xgar) * 0.20;
+    score += (gf - ga) * 0.20;
+    score += (poss - 50) / 100 * 0.15;
+    score += (wr - 0.5) * 0.20;
+
+    const rawProb = 1 / (1 + Math.exp(-score * 6));
+    const probability = Math.max(0.06, Math.min(0.96, rawProb));
+    const isWin = probability >= 0.5;
+    const confPct = Math.round(probability * 100);
+
+    const card = document.getElementById('result_card');
+    card.className = 'result-card ' + (isWin ? 'win' : 'loss');
+    card.style.display = 'block';
+
+    document.getElementById('result_icon').textContent = isWin ? '🏆' : '📉';
+    document.getElementById('result_headline').textContent = isWin
+      ? `${home.toUpperCase()} WIN`
+      : `${home.toUpperCase()} WILL NOT WIN`;
+    document.getElementById('result_sub').textContent = isWin
+      ? `vs ${away} — Model favours the home side`
+      : `vs ${away} — Model does not favour the home side`;
+
+    document.getElementById('conf_pct').textContent = confPct + '%';
+
+    // animate bar
+    const bar = document.getElementById('bar_fill');
+    bar.style.width = '0%';
+    setTimeout(() => { bar.style.width = confPct + '%'; }, 50);
+
+    document.getElementById('m_xg').textContent   = xg.toFixed(1);
+    document.getElementById('m_poss').textContent = poss.toFixed(0) + '%';
+    document.getElementById('m_wr').textContent   = (wr * 100).toFixed(0) + '%';
+
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+</script>
+
+</body>
+</html>
